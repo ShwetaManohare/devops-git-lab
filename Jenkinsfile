@@ -29,7 +29,7 @@ pipeline {
         }
         stage('Deploy') {
             steps {
-                bat 'copy /Y target\\*.war "%TOMCAT_WEBAPPS%\\%APP_NAME%.war"'
+                bat 'copy /B /Y target\\*.war "%TOMCAT_WEBAPPS%\\%APP_NAME%.war"'
             }
         }
         stage('Verify') {
