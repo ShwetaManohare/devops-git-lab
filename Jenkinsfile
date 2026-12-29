@@ -2,48 +2,45 @@ pipeline {
     agent any
 
     environment {
-        TOMCAT_WEBAPPS = '/opt/tomcat/webapps'             // change to your path
+        TOMCAT_WEBAPPS = 'C:\\tomcat\\webapps'             // change to your path
         APP_NAME = 'myapp'                                 // change to your app name
-        APP_URL  = 'http://localhost:8081/myapp/'          // change port/name
+        APP_URL  = 'http://localhost:8080/myapp/'          // Tomcat port and app name
     }
 
     stages {
         stage('Checkout') {
             steps {
-                git branch: 'dev', url: 'https://github.com/<username>/<repo>.git'
+                echo '--- Pulling code from Git ---'
+                checkout scm
             }
         }
         stage('Build') {
-            steps { sh 'mvn clean compile' }
+            steps { bat 'mvn -B clean compile' }
         }
         stage('Test') {
-            steps { sh 'mvn test' }
+            steps { bat 'mvn -B test' }
         }
         stage('Package') {
-            steps { sh 'mvn package' }
+            steps { bat 'mvn -B package' }
         }
         stage('Archive') {
             steps { archiveArtifacts artifacts: 'target/*.war', fingerprint: true }
         }
         stage('Deploy') {
             steps {
-                sh '''
-                    rm -rf "$TOMCAT_WEBAPPS/$APP_NAME" "$TOMCAT_WEBAPPS/$APP_NAME.war"
-                    cp target/*.war "$TOMCAT_WEBAPPS/$APP_NAME.war"
-                '''
+                bat 'copy /Y target\\*.war "%TOMCAT_WEBAPPS%\\%APP_NAME%.war"'
             }
         }
         stage('Verify') {
             steps {
-                sh '''
-                    for i in $(seq 1 12); do
-                        code=$(curl -s -o /dev/null -w "%{http_code}" "$APP_URL" || true)
-                        [ "$code" = "200" ] && echo "App is up" && exit 0
+                script {
+                    retry(12) {
                         sleep 5
-                    done
-                    echo "Failed, last status: $code"
-                    exit 1
-                '''
+                        def code = bat(returnStdout: true,
+                            script: '@curl -s -o NUL -w "%%{http_code}" "%APP_URL%"').trim()
+                        if (code != '200') { error "Got HTTP ${code}" }
+                    }
+                }
             }
         }
     }
