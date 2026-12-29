@@ -1,11 +1,12 @@
 pipeline {
     agent any
 
-    environment {
-        TOMCAT_WEBAPPS = 'C:\\tomcat\\webapps'             // change to your path
-        APP_NAME = 'myapp'                                 // change to your app name
-        APP_URL  = 'http://localhost:8080/myapp/'          // Tomcat port and app name
-    }
+  environment {
+    PATH = "C:\\maven\\apache-maven-3.10.2-bin\\apache-maven-3.10.2\\bin;${env.PATH}"
+    TOMCAT_WEBAPPS = 'C:\\tomcat\\webapps'
+    APP_NAME = 'myapp'
+    APP_URL  = 'http://localhost:8080/myapp/'
+}
 
     stages {
         stage('Checkout') {
